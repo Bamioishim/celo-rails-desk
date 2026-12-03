@@ -1,4 +1,5 @@
 import type { Mandate, Verdict } from "./policy";
+import type { FxQuote, PayCurrency } from "./textile";
 
 export type Invoice = {
   invoiceId: string;
@@ -28,6 +29,11 @@ export type Payout = {
   decidedAt: string | null;
   call: { to: string; data: string } | null;
   tx: { mode: "dry_run" | "live"; hash?: string; error?: string; tagCodes?: string[] } | null;
+  /** Set when the payee is paid in a local stablecoin bought on Textile FX. */
+  currency?: PayCurrency;
+  fx?: (FxQuote & { error?: string }) | null;
+  /** Every call in the Altana batch, in order. */
+  steps?: { to: string; label: string; data?: string }[];
   receiptId: string;
 };
 
@@ -62,5 +68,7 @@ export type RuntimeStatus = {
   sessionWallet: string | null;
   sessionExpiry: number | null;
   erc8004AgentId: string | null;
+  storage: "redis" | "file" | "instance_tmp";
+  textileKey: boolean;
   notes: string[];
 };

@@ -61,3 +61,43 @@ describe("desk", () => {
     expect(desk.verifyChain(full.receipts)).toBe(false);
   });
 });
+
+describe("sealed snapshot fallback", () => {
+  it("restores a desk on an instance that never saw it, only for a matching key", async () => {
+    const desk = await import("@/lib/server/desk");
+    const store = await import("@/lib/server/store");
+    const { desk: d0, ownerKey, agentKey } = await desk.createDesk();
+    const full = (await store.loadDesk(d0.id))!;
+    const snap = store.sealDesk(full)!;
+    expect(snap.startsWith("v1.")).toBe(true);
+    // simulate a cold instance: the file is gone
+    const fs = await import("node:fs/promises");
+    await fs.rm(`${process.env.RAILS_DESK_DATA_DIR}/${d0.id}.json`);
+    expect(await store.findDeskByKey(ownerKey)).toBeNull();
+    expect(await store.restoreFromSnapshot(snap, "rd_owner_wrong")).toBeNull();
+    expect((await store.restoreFromSnapshot(snap, agentKey))?.role).toBe("agent");
+    expect((await store.findDeskByKey(ownerKey))?.desk.id).toBe(d0.id);
+    // tampering breaks the seal
+    expect(store.unsealDesk(snap.slice(0, -4) + "AAAA")).toBeNull();
+  });
+});
+
+describe("Textile FX payout (dry run)", () => {
+  it("approving Tomás builds approve → Textile swap → wBRL transfer with a live preview", async () => {
+    const desk = await import("@/lib/server/desk");
+    const { desk: d0 } = await desk.createDesk();
+    const run = await desk.runAgent(d0.id);
+    const t = run.results[1];
+    const after = await desk.decideWaiting(d0.id, t.id, "approve");
+    const p = after.payouts.find((x) => x.id === t.id)!;
+    expect(p.status).toBe("simulated");
+    expect(p.currency).toBe("wBRL");
+    expect(p.steps?.map((s) => s.to)).toEqual([
+      "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",
+      "0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3",
+      "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0",
+    ]);
+    // Network may be unavailable in CI: then the preview carries an error instead of a price.
+    expect(p.fx && (BigInt(p.fx.buyAmount) > 0n || !!p.fx.error)).toBe(true);
+  }, 30_000);
+});

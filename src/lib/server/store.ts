@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import type { Mandate } from "../policy";
 import type { Invoice, Payout, Receipt } from "../types";
 
@@ -26,7 +27,8 @@ function dataDir() {
 
 const redisUrl = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
 const redisToken = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
-const useRedis = () => Boolean(redisUrl() && redisToken());
+let redisBroken = false;
+const useRedis = () => !redisBroken && Boolean(redisUrl() && redisToken());
 const deskKey = (id: string) => `celo-rails-desk:desk:${id}`;
 const keyIndex = (hash: string) => `celo-rails-desk:key:${hash}`;
 
@@ -38,9 +40,15 @@ async function redis(command: (string | number)[]): Promise<RedisValue> {
     body: JSON.stringify(command),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Storage error (${res.status}).`);
+  if (!res.ok) {
+    redisBroken = true;
+    throw new Error(`Storage error (${res.status}).`);
+  }
   const body = (await res.json()) as { result?: RedisValue; error?: string };
-  if (body.error) throw new Error(`Storage error (${body.error}).`);
+  if (body.error) {
+    redisBroken = true;
+    throw new Error(`Storage error (${body.error}).`);
+  }
   return body.result ?? null;
 }
 
@@ -55,9 +63,13 @@ function file(id: string) {
 
 export async function loadDesk(id: string): Promise<Desk | null> {
   if (useRedis()) {
-    const raw = await redis(["GET", deskKey(id)]);
-    if (typeof raw !== "string" || !raw) return null;
-    return JSON.parse(raw) as Desk;
+    try {
+      const raw = await redis(["GET", deskKey(id)]);
+      if (typeof raw !== "string" || !raw) return null;
+      return JSON.parse(raw) as Desk;
+    } catch {
+      redisBroken = true;
+    }
   }
   try {
     return JSON.parse(await fs.readFile(file(id), "utf8")) as Desk;
@@ -69,10 +81,14 @@ export async function loadDesk(id: string): Promise<Desk | null> {
 async function save(d: Desk) {
   const raw = JSON.stringify(d);
   if (useRedis()) {
-    await redis(["SET", deskKey(d.id), raw]);
-    await redis(["SET", keyIndex(d.ownerKeyHash), d.id]);
-    await redis(["SET", keyIndex(d.agentKeyHash), d.id]);
-    return;
+    try {
+      await redis(["SET", deskKey(d.id), raw]);
+      await redis(["SET", keyIndex(d.ownerKeyHash), d.id]);
+      await redis(["SET", keyIndex(d.agentKeyHash), d.id]);
+      return;
+    } catch {
+      redisBroken = true;
+    }
   }
   const dir = dataDir();
   await fs.mkdir(dir, { recursive: true });
@@ -112,17 +128,21 @@ export async function createDeskFile(d: Desk) {
 export async function findDeskByKey(key: string): Promise<{ desk: Desk; role: "owner" | "agent" } | null> {
   const h = sha256(key);
   if (useRedis()) {
-    const id = await redis(["GET", keyIndex(h)]);
-    if (typeof id !== "string" || !id) return null;
-    const d = await loadDesk(id);
-    if (!d) return null;
-    if (d.ownerKeyHash === h) return { desk: d, role: "owner" };
-    if (d.agentKeyHash === h) return { desk: d, role: "agent" };
-    return null;
+    try {
+      const id = await redis(["GET", keyIndex(h)]);
+      if (typeof id !== "string" || !id) return null;
+      const d = await loadDesk(id);
+      if (!d) return null;
+      if (d.ownerKeyHash === h) return { desk: d, role: "owner" };
+      if (d.agentKeyHash === h) return { desk: d, role: "agent" };
+      return null;
+    } catch {
+      redisBroken = true;
+    }
   }
   let names: string[] = [];
   try {
-    names = await fs.readdir(dataDir());
+    names = await fs.readdir(/*turbopackIgnore: true*/ dataDir());
   } catch {
     return null;
   }
@@ -140,4 +160,65 @@ export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Sealed snapshots: keeps a desk alive across serverless instances    */
+/* when no shared store works. The browser holds an encrypted, signed  */
+/* copy of its own desk and sends it back; the server only accepts a   */
+/* copy it sealed itself, whose key hashes match the caller's key.     */
+/* ------------------------------------------------------------------ */
+
+export type StorageKind = "redis" | "file" | "instance_tmp";
+
+export function storageKind(): StorageKind {
+  if (useRedis()) return "redis";
+  return process.env.VERCEL && !process.env.RAILS_DESK_DATA_DIR ? "instance_tmp" : "file";
+}
+
+function sealKey(): Buffer | null {
+  const secret = process.env.DESK_SEAL_SECRET || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  if (!secret) {
+    // Local dev only: a per-process key (snapshots stop working on restart, files still do).
+    if (process.env.VERCEL) return null;
+    return devKey;
+  }
+  return crypto.createHash("sha256").update("celo-rails-desk:seal:v1:" + secret).digest();
+}
+const devKey = crypto.randomBytes(32);
+
+export function sealDesk(d: Desk): string | null {
+  const k = sealKey();
+  if (!k) return null;
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", k, iv);
+  const body = Buffer.concat([c.update(zlib.deflateRawSync(JSON.stringify(d))), c.final()]);
+  return "v1." + Buffer.concat([iv, c.getAuthTag(), body]).toString("base64url");
+}
+
+export function unsealDesk(s: string): Desk | null {
+  const k = sealKey();
+  if (!k || !s.startsWith("v1.") || s.length > 200_000) return null;
+  try {
+    const raw = Buffer.from(s.slice(3), "base64url");
+    const d = crypto.createDecipheriv("aes-256-gcm", k, raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    const plain = Buffer.concat([d.update(raw.subarray(28)), d.final()]);
+    return JSON.parse(zlib.inflateRawSync(plain).toString("utf8")) as Desk;
+  } catch {
+    return null;
+  }
+}
+
+/** Restore a desk from the caller's sealed copy when this instance has an older or no copy. */
+export async function restoreFromSnapshot(snapshot: string, key: string): Promise<{ desk: Desk; role: "owner" | "agent" } | null> {
+  const d = unsealDesk(snapshot);
+  if (!d) return null;
+  const h = sha256(key);
+  const role = d.ownerKeyHash === h ? "owner" : d.agentKeyHash === h ? "agent" : null;
+  if (!role) return null;
+  const local = await loadDesk(d.id);
+  if (local && local.rev >= d.rev) return { desk: local, role };
+  await save(d);
+  return { desk: d, role };
 }

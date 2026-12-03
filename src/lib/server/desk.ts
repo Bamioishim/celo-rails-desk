@@ -1,5 +1,5 @@
 import "server-only";
-import { getAddress, type Address } from "viem";
+import { formatUnits, getAddress, type Address } from "viem";
 import { decide, fmt, mandateState, short, toUnits, validateMandate, weekStartUtc, type Mandate, type ProposalInput } from "../policy";
 import { sampleInvoices, sampleMandate } from "../sample";
 import type { DeskPublic, Invoice, Payout, Receipt } from "../types";
@@ -7,6 +7,10 @@ import { executePayout, runtimeStatus } from "./runtime";
 import { createDeskFile, HttpError, newId, newKey, sha256, withDesk, type Desk } from "./store";
 
 const GENESIS = "0".repeat(64);
+
+export function fmtLocal(units: string) {
+  return Number(formatUnits(BigInt(units), 18)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
 
 function receiptHash(r: Omit<Receipt, "hash">) {
   return sha256(JSON.stringify([r.id, r.seq, r.at, r.kind, r.summary, r.ref, r.prevHash]));
@@ -101,7 +105,7 @@ export async function setMandate(id: string, input: Partial<Mandate>) {
       feeHeadroom: String(input.feeHeadroom ?? d.mandate.feeHeadroom).trim(),
       expiresAt: input.expiresAt ? new Date(input.expiresAt).toISOString?.() ?? d.mandate.expiresAt : d.mandate.expiresAt,
       payees: Array.isArray(input.payees)
-        ? input.payees.map((p) => ({ name: String(p.name ?? "").slice(0, 60), role: p.role ? String(p.role).slice(0, 60) : undefined, address: String(p.address ?? "").trim() as Address }))
+        ? input.payees.map((p) => ({ name: String(p.name ?? "").slice(0, 60), role: p.role ? String(p.role).slice(0, 60) : undefined, address: String(p.address ?? "").trim() as Address, currency: p.currency && p.currency !== "USDT" ? p.currency : undefined }))
         : d.mandate.payees,
     };
     const errs = validateMandate(next);
@@ -133,8 +137,15 @@ export async function revoke(id: string) {
 }
 
 async function pay(d: Desk, p: Payout) {
-  const res = await executePayout(p.to as Address, BigInt(p.units!));
+  const payee = d.mandate.payees.find((x) => x.address.toLowerCase() === p.to.toLowerCase());
+  const currency = payee?.currency ?? "USDT";
+  const res = await executePayout(p.to as Address, BigInt(p.units!), currency);
   p.call = res.call;
+  p.steps = res.steps;
+  if (currency !== "USDT") {
+    p.currency = currency;
+    p.fx = res.fx ?? null;
+  }
   p.decidedAt = new Date().toISOString();
   if (!res.ok) {
     p.status = "failed";
@@ -148,8 +159,12 @@ async function pay(d: Desk, p: Payout) {
     d,
     "payout",
     res.mode === "live"
-      ? `Paid ${p.amount} USD₮ to ${p.payeeName} on Celo (${res.hash}).`
-      : `Dry run: ${p.amount} USD₮ to ${p.payeeName} built, tagged ${res.tagCodes.join(",")}, not sent.`,
+      ? p.fx
+        ? `Paid ${p.payeeName} ${fmtLocal(p.fx.buyAmount)} ${p.currency}, bought with ${p.amount} USD₮ on Textile FX, on Celo (${res.hash}).`
+        : `Paid ${p.amount} USD₮ to ${p.payeeName} on Celo (${res.hash}).`
+      : p.fx && p.fx.buyAmount !== "0"
+        ? `Dry run: ${p.amount} USD₮ → ${fmtLocal(p.fx.buyAmount)} ${p.currency} on Textile FX (preview rate ${p.fx.rate}), then to ${p.payeeName}. Built, tagged ${res.tagCodes.join(",")}, not sent.`
+        : `Dry run: ${p.amount} USD₮ to ${p.payeeName} built, tagged ${res.tagCodes.join(",")}, not sent.`,
     p.id,
   );
 }

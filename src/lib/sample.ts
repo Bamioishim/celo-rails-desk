@@ -8,7 +8,7 @@ import type { Mandate, Payee } from "./policy";
  */
 export const SAMPLE_PAYEES: Payee[] = [
   { name: "Ana Ruiz", role: "Illustrator", address: sampleAddress("ana") },
-  { name: "Tomás Ferreira", role: "Front-end developer", address: sampleAddress("tomas") },
+  { name: "Tomás Ferreira", role: "Front-end developer, paid in wBRL", address: sampleAddress("tomas"), currency: "wBRL" },
   { name: "Priya Shah", role: "Copywriter", address: sampleAddress("priya") },
 ];
 

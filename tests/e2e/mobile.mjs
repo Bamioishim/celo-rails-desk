@@ -96,6 +96,7 @@ for (const devName of ["iPhone 13", "iPhone SE"]) {
   ok(L("approve clears queue"), true);
   await page.getByRole("button", { name: "See payouts" }).tap();
   const items = page.locator("main li.card");
+  ok(L("Tomás paid in wBRL via Textile"), (await page.locator("main").innerText()).includes("wBRL"));
   ok(L("payouts list has 4"), (await items.count()) === 4, String(await items.count()));
   await items.first().locator("button").first().tap();
   ok(L("payout expands with calldata"), (await page.locator("main").innerText()).toLowerCase().includes("calldata built (dry run, not sent)"));

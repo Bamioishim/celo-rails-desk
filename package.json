@@ -11,9 +11,10 @@
     "typecheck": "tsc --noEmit",
     "agent:run": "tsx scripts/run-agent.ts",
     "erc8004:register": "tsx scripts/register-agent.ts",
-    "altana:grant": "tsx scripts/grant-session.ts",
+    "altana:grant": "tsx --conditions=react-server scripts/grant-session.ts",
     "altana:revoke": "tsx scripts/revoke-session.ts",
-    "tag:verify": "tsx scripts/verify-tag.ts"
+    "tag:verify": "tsx scripts/verify-tag.ts",
+    "textile:quote": "tsx --conditions=react-server scripts/textile-quote.ts"
   },
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",

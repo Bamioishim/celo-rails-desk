@@ -48,10 +48,14 @@ export function transferData(to: Address, units: bigint): Hex {
 }
 
 /** The exact call the agent's session sends: USD₮.transfer(to, units) + ERC-8021 tag. */
-export function buildPayoutCall(to: Address, units: bigint, celoCode?: string | null) {
+export function buildPayoutCall(to: Address, units: bigint, celoCode?: string | null, token: Address = USDT.address) {
   const body = transferData(to, units);
   const tag = toDataSuffix(attributionCodes(celoCode));
-  return { to: USDT.address, value: 0n, data: concat([body, tag]) as Hex, body, tag };
+  return { to: token, value: 0n, data: concat([body, tag]) as Hex, body, tag };
+}
+
+export function tagFor(celoCode?: string | null): Hex {
+  return toDataSuffix(attributionCodes(celoCode));
 }
 
 export type CalldataPart = { label: string; hex: string; note: string };

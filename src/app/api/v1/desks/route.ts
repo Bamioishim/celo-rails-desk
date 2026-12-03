@@ -1,4 +1,7 @@
 import { createDesk } from "@/lib/server/desk";
-import { handle, json } from "@/lib/server/http";
+import { deskJson, handle } from "@/lib/server/http";
 
-export const POST = handle(async () => json(await createDesk(), 201));
+export const POST = handle(async () => {
+  const r = await createDesk();
+  return deskJson(r.desk.id, r, 201);
+});

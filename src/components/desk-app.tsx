@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fmt, mandateState, short, toUnits, type Mandate, type Payee } from "@/lib/policy";
 import { txUrl, addressUrl, USDT } from "@/lib/celo";
+import { CURRENCY_LABEL, type PayCurrency } from "@/lib/textile";
 import type { DeskPublic, Payout } from "@/lib/types";
 import { Calldata, Logo, Verdict } from "./ui";
 
@@ -10,13 +11,24 @@ type Keys = { deskId: string; ownerKey: string; agentKey: string };
 const LS = "rails-desk-celo:keys";
 type Tab = "inbox" | "review" | "payouts" | "mandate" | "connect";
 
+const SNAP = "rails-desk-celo:snapshot";
+
 async function api<T>(path: string, key: string | null, init?: RequestInit): Promise<T> {
+  // Sealed copy of this desk, so any server instance can pick it up (see store.ts).
+  const snap = key ? localStorage.getItem(SNAP) : null;
   const res = await fetch(path, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(init?.headers ?? {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      ...(snap ? { "X-Desk-Snapshot": snap } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as { error?: string }).error ?? `Request failed (${res.status})`);
+  const fresh = (data as { snapshot?: string }).snapshot;
+  if (fresh) localStorage.setItem(SNAP, fresh);
   return data as T;
 }
 
@@ -344,7 +356,7 @@ function Payouts({ desk }: { desk: DeskPublic }) {
           <li key={p.id} className="card">
             <button className="w-full text-left p-4 flex items-start justify-between gap-3 min-h-[64px]" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id}>
               <div className="min-w-0">
-                <p className="font-medium truncate">{p.payeeName || short(p.to)} · <span className="font-mono">{p.amount}</span></p>
+                <p className="font-medium truncate">{p.payeeName || short(p.to)} · <span className="font-mono">{p.amount}</span>{p.currency && p.currency !== "USDT" && <span className="text-yellow text-sm"> → {p.currency}</span>}</p>
                 <p className="text-sm muted line-clamp-2">{p.reasons[p.reasons.length - 1]}</p>
               </div>
               <div className="shrink-0 text-right space-y-1">
@@ -362,6 +374,14 @@ function Payouts({ desk }: { desk: DeskPublic }) {
                   {p.tx?.hash && <><dt className="faint">Tx</dt><dd><a className="font-mono text-yellow break-hex" href={txUrl(p.tx.hash)} target="_blank" rel="noreferrer">{p.tx.hash} ↗</a></dd></>}
                   {p.tx?.error && <><dt className="faint">Error</dt><dd className="text-orange">{p.tx.error}</dd></>}
                 </dl>
+                {p.fx && <FxBlock p={p} />}
+                {p.steps && p.steps.length > 1 && (
+                  <ol className="space-y-1 text-xs">
+                    {p.steps.map((st, k) => (
+                      <li key={k} className="flex gap-2"><span className="faint">→</span><span className="muted">{st.label} <a className="font-mono faint underline decoration-white/20" href={addressUrl(st.to)} target="_blank" rel="noreferrer">{short(st.to)}</a></span></li>
+                    ))}
+                  </ol>
+                )}
                 {p.call ? (
                   <div>
                     <p className="eyebrow mb-2">{p.tx?.mode === "live" ? "Calldata sent" : "Calldata built (dry run, not sent)"}</p>
@@ -396,6 +416,30 @@ function Payouts({ desk }: { desk: DeskPublic }) {
         )}
       </div>
     </section>
+  );
+}
+
+function fmtLocal(units: string) {
+  return Number(BigInt(units) / 10n ** 14n) / 10_000;
+}
+
+function FxBlock({ p }: { p: Payout }) {
+  const fx = p.fx!;
+  const live = fx.kind === "firm";
+  return (
+    <div className="rounded-xl border border-yellow/30 p-3 text-sm space-y-1">
+      <p className="eyebrow">{live ? "Textile FX · firm quote" : "Textile FX · live preview price, nothing sent"}</p>
+      {fx.error ? (
+        <p className="text-orange text-xs">{fx.error}</p>
+      ) : (
+        <>
+          <p>
+            <span className="font-mono">{p.amount} USD₮</span> → <span className="font-mono text-yellow">{fmtLocal(fx.buyAmount).toLocaleString("en-US")} {p.currency}</span>
+          </p>
+          <p className="text-xs muted">Rate {fx.rate} {p.currency} per USD₮ · Textile fee {Number(fx.feeAmount) / 1e6} USD₮ · priced {new Date(fx.at).toLocaleTimeString()}</p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -435,6 +479,9 @@ function MandateEditor({ desk, busy, onSave, onRevoke, onFresh }: { desk: DeskPu
                   <input aria-label="Payee name" className="field" value={p.name} onChange={(e) => setP(n, { name: e.target.value })} placeholder="Name" />
                   <button type="button" className="btn btn-ghost !px-3" aria-label={`Remove ${p.name || "payee"}`} onClick={() => setF({ ...f, payees: f.payees.filter((_, i) => i !== n) })}>✕</button>
                   <input aria-label="Payee address" className="field font-mono text-sm col-span-2" value={p.address} onChange={(e) => setP(n, { address: e.target.value.trim() as Payee["address"] })} placeholder="0x…" />
+                  <select aria-label="Paid in" className="field col-span-2" value={p.currency ?? "USDT"} onChange={(e) => setP(n, { currency: e.target.value as PayCurrency })}>
+                    {(Object.keys(CURRENCY_LABEL) as PayCurrency[]).map((c) => <option key={c} value={c}>Paid in {CURRENCY_LABEL[c]}{c !== "USDT" ? " (via Textile FX)" : ""}</option>)}
+                  </select>
                 </li>
               ))}
             </ul>
@@ -505,6 +552,8 @@ function Connect({ desk, keys, say }: { desk: DeskPublic; keys: Keys; say: (k: "
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="faint">Mode</dt><dd>{s.mode === "live" ? "Live on Celo mainnet" : "Dry run (nothing is sent)"}</dd>
           <dt className="faint">Chain</dt><dd className="font-mono">Celo · {s.chainId}</dd>
+          <dt className="faint">Storage</dt><dd>{s.storage === "redis" ? "Redis (shared)" : s.storage === "file" ? "Local files" : "Per-instance /tmp + sealed copy in this browser (demo)"}</dd>
+          <dt className="faint">Textile FX</dt><dd>{s.textileKey ? "Firm quotes enabled" : "Live preview prices only (no API key)"}</dd>
           <dt className="faint">Tag codes</dt><dd className="font-mono text-yellow break-hex">{s.attributionCodes.join(",")}{!s.celoCodeSet && <span className="text-orange"> + celo code pending</span>}</dd>
           <dt className="faint">Altana wallet</dt><dd className="font-mono break-hex">{s.sessionWallet ? <a className="text-yellow" href={addressUrl(s.sessionWallet)} target="_blank" rel="noreferrer">{s.sessionWallet}</a> : <span className="muted">not granted yet</span>}</dd>
           <dt className="faint">Session expiry</dt><dd>{s.sessionExpiry ? new Date(s.sessionExpiry * 1000).toUTCString() : <span className="muted">—</span>}</dd>

@@ -118,7 +118,7 @@ export default function Home() {
           <h2 className="mt-3 font-serif font-light text-4xl sm:text-5xl leading-tight max-w-3xl">Stablecoin payouts, an agent with an identity, every transaction tagged.</h2>
           <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              ["USD₮ on Celo", "Contractors are paid in dollar stablecoin, with fees that round to zero. The relay can take its fee in USD₮.", USDT.address],
+              ["USD₮ on Celo", "Contractors are paid in USD₮, or in wBRL or wARS bought on Textile FX inside the same transaction. The relay can take its fee in USD₮.", USDT.address],
               ["Altana Keystore", "Session keys, caps and expiry live in a public onchain registry anyone can verify.", ALTANA_KEYSTORE_CELO],
               ["ERC-8004 identity", "The payout agent is registered in Celo's ERC-8004 Identity Registry, so anyone can check who it works for.", ERC8004_IDENTITY_REGISTRY],
               ["ERC-8021 tag", "Every payout carries altana,rails_desk and the Celo-issued code at the end of its calldata.", null],

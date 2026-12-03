@@ -1,5 +1,6 @@
 import { getAddress, isAddress, parseUnits, formatUnits, type Address } from "viem";
 import { USDT } from "./celo";
+import type { PayCurrency } from "./textile";
 
 /**
  * The mandate a person grants their payout agent. The onchain half
@@ -8,7 +9,8 @@ import { USDT } from "./celo";
  * the parts a contract allowlist cannot see: named payees, a per-payment
  * review limit, duplicate-invoice checks and receipts.
  */
-export type Payee = { name: string; address: Address; role?: string };
+/** currency: what the payee receives. Local stablecoins are bought on Textile FX from the approved USD₮ amount. */
+export type Payee = { name: string; address: Address; role?: string; currency?: PayCurrency };
 
 export type Mandate = {
   owner: string; // the named person or business the agent works for
@@ -87,6 +89,7 @@ export function validateMandate(m: Mandate): string[] {
   const seen = new Set<string>();
   for (const p of m.payees) {
     if (!p.name.trim()) errs.push("Every payee needs a name.");
+    if (p.currency && !["USDT", "wBRL", "wARS"].includes(p.currency)) errs.push(`${p.name || "A payee"} has an unsupported payout currency.`);
     if (!isAddress(p.address)) errs.push(`${p.name || "A payee"} has an invalid Celo address.`);
     else if (seen.has(p.address.toLowerCase())) errs.push(`${p.name} repeats an address already on the list.`);
     else seen.add(p.address.toLowerCase());
