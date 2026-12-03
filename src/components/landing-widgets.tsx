@@ -19,11 +19,11 @@ const WEEK = [
 ];
 
 const STEPS = [
-  { n: "01", t: "Grant", h: "Kestrel signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days." },
-  { n: "02", t: "Read", h: "The agent reads this week's invoices", d: "Four invoices came in, 570 USD₮ in total. One of them asks to be paid to a new wallet, urgently, skipping the usual checks." },
-  { n: "03", t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Kestrel approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction." },
-  { n: "04", t: "Pay", h: "Approved invoices are paid on Celo", d: "The agent's session pays Ana and Priya from Kestrel's own wallet. Each transfer carries an ERC-8021 tag and lands on a hash-chained receipt. Tomás waits for one tap." },
-  { n: "05", t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Kestrel revokes the session. The very next payout attempt fails onchain, wherever the agent runs." },
+  { t: "Grant", h: "Kestrel signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days." },
+  { t: "Read", h: "The agent reads this week's invoices", d: "Four invoices came in, 570 USD₮ in total. One of them asks to be paid to a new wallet, urgently, skipping the usual checks." },
+  { t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Kestrel approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction." },
+  { t: "Pay", h: "Approved invoices are paid on Celo", d: "The agent's session pays Ana and Priya from Kestrel's own wallet. Each transfer carries an ERC-8021 tag and lands on a hash-chained receipt. Tomás waits for one tap." },
+  { t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Kestrel revokes the session. The very next payout attempt fails onchain, wherever the agent runs." },
 ];
 
 export function StepFlow() {
@@ -44,21 +44,20 @@ export function StepFlow() {
       <div className="grid grid-cols-5 border-b hairline" role="tablist" aria-label="How it works">
         {STEPS.map((x, n) => (
           <button
-            key={x.n}
+            key={x.t}
             role="tab"
             aria-selected={n === i}
             onClick={() => go(n)}
             className={`min-h-[56px] px-1 py-2 text-left sm:px-4 border-r last:border-r-0 hairline transition-colors ${n === i ? "bg-yellow text-black" : "hover:bg-white/5"}`}
           >
-            <span className={`block font-mono text-[10px] sm:text-xs ${n === i ? "text-black/60" : "faint"}`}>{x.n}</span>
             <span className="block text-[13px] sm:text-sm font-semibold">{x.t}</span>
           </button>
         ))}
       </div>
       <div className="grid md:grid-cols-[1fr_1.15fr]">
         <div className="p-5 sm:p-8 border-b md:border-b-0 md:border-r hairline">
-          <h3 className="font-serif text-2xl sm:text-3xl font-light leading-tight rise" key={s.n + "h"}>{s.h}</h3>
-          <p className="mt-3 muted leading-relaxed rise" key={s.n + "d"}>{s.d}</p>
+          <h3 className="font-serif text-2xl sm:text-3xl font-light leading-tight rise" key={s.t + "h"}>{s.h}</h3>
+          <p className="mt-3 muted leading-relaxed rise" key={s.t + "d"}>{s.d}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <button className="btn btn-ghost" onClick={() => go((i + STEPS.length - 1) % STEPS.length)} aria-label="Previous step">←</button>
             <button className="btn btn-ghost" onClick={() => go((i + 1) % STEPS.length)} aria-label="Next step">Next step →</button>

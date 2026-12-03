@@ -17,7 +17,32 @@ export type Desk = {
   rev: number;
 };
 
-const DIR = process.env.RAILS_DESK_DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "desks");
+function dataDir() {
+  if (process.env.RAILS_DESK_DATA_DIR) return process.env.RAILS_DESK_DATA_DIR;
+  // Vercel's deployment filesystem is read-only. /tmp is writable on each instance.
+  if (process.env.VERCEL) return "/tmp/celo-rails-desk";
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "desks");
+}
+
+const redisUrl = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
+const redisToken = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const useRedis = () => Boolean(redisUrl() && redisToken());
+const deskKey = (id: string) => `celo-rails-desk:desk:${id}`;
+const keyIndex = (hash: string) => `celo-rails-desk:key:${hash}`;
+
+type RedisValue = string | number | null | RedisValue[];
+async function redis(command: (string | number)[]): Promise<RedisValue> {
+  const res = await fetch(redisUrl(), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redisToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Storage error (${res.status}).`);
+  const body = (await res.json()) as { result?: RedisValue; error?: string };
+  if (body.error) throw new Error(`Storage error (${body.error}).`);
+  return body.result ?? null;
+}
 
 export const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 export const newId = (p: string) => `${p}_${crypto.randomBytes(8).toString("hex")}`;
@@ -25,10 +50,15 @@ export const newKey = (p: string) => `${p}_${crypto.randomBytes(24).toString("ba
 
 function file(id: string) {
   if (!/^desk_[0-9a-f]{16}$/.test(id)) throw new Error("bad desk id");
-  return path.join(DIR, `${id}.json`);
+  return path.join(dataDir(), `${id}.json`);
 }
 
 export async function loadDesk(id: string): Promise<Desk | null> {
+  if (useRedis()) {
+    const raw = await redis(["GET", deskKey(id)]);
+    if (typeof raw !== "string" || !raw) return null;
+    return JSON.parse(raw) as Desk;
+  }
   try {
     return JSON.parse(await fs.readFile(file(id), "utf8")) as Desk;
   } catch {
@@ -37,9 +67,17 @@ export async function loadDesk(id: string): Promise<Desk | null> {
 }
 
 async function save(d: Desk) {
-  await fs.mkdir(DIR, { recursive: true });
+  const raw = JSON.stringify(d);
+  if (useRedis()) {
+    await redis(["SET", deskKey(d.id), raw]);
+    await redis(["SET", keyIndex(d.ownerKeyHash), d.id]);
+    await redis(["SET", keyIndex(d.agentKeyHash), d.id]);
+    return;
+  }
+  const dir = dataDir();
+  await fs.mkdir(dir, { recursive: true });
   const tmp = file(d.id) + "." + crypto.randomBytes(4).toString("hex") + ".tmp";
-  await fs.writeFile(tmp, JSON.stringify(d, null, 2));
+  await fs.writeFile(tmp, raw);
   await fs.rename(tmp, file(d.id));
 }
 
@@ -73,9 +111,18 @@ export async function createDeskFile(d: Desk) {
 /** Lookup by key hash: scans the folder (fine for a local, single-team desk). */
 export async function findDeskByKey(key: string): Promise<{ desk: Desk; role: "owner" | "agent" } | null> {
   const h = sha256(key);
+  if (useRedis()) {
+    const id = await redis(["GET", keyIndex(h)]);
+    if (typeof id !== "string" || !id) return null;
+    const d = await loadDesk(id);
+    if (!d) return null;
+    if (d.ownerKeyHash === h) return { desk: d, role: "owner" };
+    if (d.agentKeyHash === h) return { desk: d, role: "agent" };
+    return null;
+  }
   let names: string[] = [];
   try {
-    names = await fs.readdir(DIR);
+    names = await fs.readdir(dataDir());
   } catch {
     return null;
   }
