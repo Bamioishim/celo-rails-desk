@@ -116,6 +116,25 @@ for (const devName of ["iPhone 13", "iPhone SE"]) {
   await page.waitForTimeout(300);
   ok(L("added invoice paid (dry run)"), (await page.locator("main").innerText()).includes("KS-1050"));
 
+  // Session: granted → try → revoke → refused
+  await page.getByRole("tab", { name: "Session" }).tap();
+  ok(L("landing/app names Kestrel job"), (await page.locator("main").innerText()).includes("contractors"));
+  await page.getByRole("button", { name: "Let the agent try a payout" }).tap();
+  await page.getByText("Agent paid 1 USD₮").waitFor();
+  await page.getByRole("button", { name: "Revoke session…" }).tap();
+  await page.getByRole("button", { name: "Yes, revoke now" }).tap();
+  await page.getByText("Session revoked.").waitFor();
+  await page.getByRole("button", { name: "Let the agent try a payout" }).tap();
+  await page.getByText("was refused").waitFor();
+  ok(L("revoked session refuses agent"), (await page.locator("main").innerText()).includes("revoked"));
+  ok(L("no fake revoke hash"), (await page.locator("main").innerText()).includes("no transaction was sent"));
+  await noOverflow(page, L("app session"));
+  await smallTargets(page, L("app session"));
+  await page.getByRole("tab", { name: "Mandate" }).tap();
+  await page.getByRole("button", { name: "Start a fresh desk" }).tap();
+  await page.getByText("Fresh desk opened").waitFor();
+  await page.getByRole("tab", { name: "Mandate" }).tap();
+
   // Mandate: save, bad save, revoke
   await page.getByRole("tab", { name: "Mandate" }).tap();
   await page.getByLabel("Needs your OK above (USD₮)").fill("200");

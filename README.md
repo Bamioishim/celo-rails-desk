@@ -4,6 +4,23 @@ A payout agent for small teams that pay contractors in USD₮ on Celo. The agent
 
 Built for [Celo Agents Open for Business](https://www.loops.house/agents-open-for-business), Altana Smart Agentic Wallets and Stablecoin Corridors (Textile FX) tracks. This repository is new: its first commit is 3 Dec 2026, inside the hackathon build window that opened 20 Nov 2026.
 
+## Named user and the job
+
+**Kestrel Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its three contractors every week: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). The agent works from Kestrel's Altana smart agentic wallet under a **500 USD₮ weekly cap**, a contract allowlist and a 30-day expiry. The studio and the payee addresses are sample data until a real studio is connected.
+
+## Altana submission checklist
+
+| Item | Where it is | Status |
+| --- | --- | --- |
+| Altana wallet address | Session tab, Connect tab | Needs the owner key: `npm run altana:grant -- --send` |
+| Spend cap | 500 USD₮ per week (Session tab, `scripts/grant-session.ts`) | Built; granted onchain only after the step above |
+| Contract allowlist | USD₮ `transfer`; Textile contracts only for local-currency payees | Built |
+| Expiry | 30 days from the grant | Built |
+| Revoke | Session tab: Granted → Revoked, then the agent's next payout is refused | Works in the desk (dry run) |
+| Revoke transaction hash | Shown in the Session tab once `REVOKE_TX_HASH` is set | **Not done: needs the owner key and a little USD₮ for fees. No hash is faked.** |
+
+The Textile local-currency payout stays a dry run with a live preview price. Nothing is converted or sent.
+
 ## What the limits do
 
 - **Onchain, through Altana:** the session key can only call USD₮ `transfer`, only up to 500 USD₮ a week, and it expires after 30 days. One transaction revokes it.

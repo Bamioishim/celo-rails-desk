@@ -68,6 +68,7 @@ export type RuntimeStatus = {
   sessionWallet: string | null;
   sessionExpiry: number | null;
   erc8004AgentId: string | null;
+  revokeTxHash: string | null;
   storage: "redis" | "file" | "instance_tmp";
   textileKey: boolean;
   notes: string[];

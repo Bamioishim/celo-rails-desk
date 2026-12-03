@@ -47,6 +47,7 @@ export function runtimeStatus(): RuntimeStatus {
     sessionWallet: session?.walletAddress ?? null,
     sessionExpiry: session?.expiry ?? null,
     erc8004AgentId: (process.env.ERC8004_AGENT_ID ?? "").trim() || null,
+    revokeTxHash: /^0x[0-9a-fA-F]{64}$/.test(process.env.REVOKE_TX_HASH ?? "") ? process.env.REVOKE_TX_HASH! : null,
     storage: storageKind(),
     textileKey: !!process.env.TEXTILE_API_KEY,
     notes,

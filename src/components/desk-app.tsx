@@ -9,7 +9,7 @@ import { Calldata, Logo, Verdict } from "./ui";
 
 type Keys = { deskId: string; ownerKey: string; agentKey: string };
 const LS = "rails-desk-celo:keys";
-type Tab = "inbox" | "review" | "payouts" | "mandate" | "connect";
+type Tab = "inbox" | "review" | "payouts" | "session" | "mandate" | "connect";
 
 const SNAP = "rails-desk-celo:snapshot";
 
@@ -102,6 +102,7 @@ export default function DeskApp() {
     ["inbox", "Inbox"],
     ["review", `Needs OK${waiting.length ? ` · ${waiting.length}` : ""}`],
     ["payouts", "Payouts"],
+    ["session", "Session"],
     ["mandate", "Mandate"],
     ["connect", "Connect"],
   ];
@@ -154,6 +155,20 @@ export default function DeskApp() {
           say(p?.status === "blocked" ? "err" : "ok", p?.status === "blocked" ? p.reasons[p.reasons.length - 1] : decision === "approve" ? `Approved ${p?.invoiceId}.` : `Refused ${p?.invoiceId}.`);
         })} goPayouts={() => setTab("payouts")} />}
         {tab === "payouts" && <Payouts desk={desk} />}
+        {tab === "session" && <SessionPanel desk={desk} busy={busy}
+          onRevoke={() => run("revoke", async () => {
+            const r = await api<{ desk: DeskPublic }>("/api/v1/desk/revoke", keys.ownerKey, { method: "POST" });
+            setDesk(r.desk);
+            say("ok", "Session revoked. The agent can no longer pay anyone.");
+          })}
+          onTry={() => run("try", async () => {
+            const p0 = desk.mandate.payees[0];
+            const p = await api<Payout>("/api/v1/proposals", keys.agentKey, { method: "POST", body: JSON.stringify({ invoiceId: "TEST-" + Date.now().toString(36).toUpperCase(), payeeName: p0.name, to: p0.address, amount: "1", memo: "Agent test payout" }) });
+            const r = await api<{ desk: DeskPublic }>("/api/v1/desk", keys.ownerKey);
+            setDesk(r.desk);
+            say(p.status === "blocked" ? "err" : "ok", p.status === "blocked" ? `Agent tried to pay 1 USD₮ and was refused: ${p.reasons[0]}` : "Agent paid 1 USD₮ inside its limits (dry run, nothing sent).");
+          })}
+        />}
         {tab === "mandate" && <MandateEditor desk={desk} busy={busy}
           onSave={(m) => run("save", async () => {
             const r = await api<{ desk: DeskPublic }>("/api/v1/desk/mandate", keys.ownerKey, { method: "PUT", body: JSON.stringify(m) });
@@ -196,7 +211,7 @@ function Summary({ desk }: { desk: DeskPublic }) {
         <div className="min-w-0">
           <p className="eyebrow">Working for</p>
           <h1 className="font-serif text-3xl font-light leading-tight truncate">{m.owner}</h1>
-          <p className="text-sm muted">{m.agentName} · pays in {USDT.symbol} on Celo</p>
+          <p className="text-sm muted">{m.agentName} pays {m.payees.length} contractors in {USDT.symbol} on Celo, up to {m.weeklyCap} {USDT.symbol} a week.</p>
         </div>
         <div className="text-right">
           <p className="font-serif text-3xl font-light">{desk.spentThisWeek}<span className="text-base muted"> / {m.weeklyCap}</span></p>
@@ -440,6 +455,66 @@ function FxBlock({ p }: { p: Payout }) {
         </>
       )}
     </div>
+  );
+}
+
+function SessionPanel({ desk, busy, onRevoke, onTry }: { desk: DeskPublic; busy: string | null; onRevoke: () => void; onTry: () => void }) {
+  const m = desk.mandate;
+  const st = mandateState(m, new Date());
+  const rt = desk.mode;
+  const [confirm, setConfirm] = useState(false);
+  const attempts = desk.payouts.filter((p) => p.invoiceId.startsWith("TEST-"));
+  const row = (k: string, v: React.ReactNode) => (
+    <div className="flex justify-between gap-4 border-b hairline py-2 text-sm"><dt className="faint shrink-0">{k}</dt><dd className="text-right break-hex">{v}</dd></div>
+  );
+  return (
+    <section className="space-y-4">
+      <div className="card p-5 sm:p-6">
+        <p className="eyebrow">Altana session key · Kestrel payout agent</p>
+        <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Session state">
+          {[["Granted", true], [st === "expired" ? "Expired" : "Revoked", st !== "active"]].map(([l, on], i) => (
+            <div key={i} className={`rounded-xl border p-3 text-center text-sm font-semibold ${on ? (i === 0 ? "border-green/50 text-green" : "border-orange/60 bg-orange/10 text-orange") : "hairline faint"}`}>
+              {l as string}
+              <p className="text-[11px] font-normal muted mt-0.5">{i === 0 ? new Date(desk.createdAt).toUTCString().slice(5, 22) + " UTC" : st === "revoked" ? new Date(m.revokedAt!).toUTCString().slice(5, 22) + " UTC" : st === "expired" ? "expiry reached" : "not yet"}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm">{st === "active" ? "The agent can pay inside its limits right now." : st === "revoked" ? "The session is revoked. Every payout attempt is refused." : "The session expired. Every payout attempt is refused."}</p>
+        <dl className="mt-4">
+          {row("Altana wallet", rt.sessionWallet ? <a className="font-mono text-yellow" href={addressUrl(rt.sessionWallet)} target="_blank" rel="noreferrer">{rt.sessionWallet}</a> : <span className="muted">not created yet (needs the owner key)</span>)}
+          {row("Contract allowlist", <span className="font-mono">USD₮ transfer{m.payees.some((p) => p.currency && p.currency !== "USDT") ? " + Textile swap, local-token transfer" : ""}</span>)}
+          {row("Spend cap", <span className="font-mono">{m.weeklyCap} USD₮ per week</span>)}
+          {row("Expiry", new Date(m.expiresAt).toUTCString().slice(5, 22) + " UTC")}
+          {row("Onchain revoke tx", rt.revokeTxHash ? <a className="font-mono text-yellow" href={txUrl(rt.revokeTxHash)} target="_blank" rel="noreferrer">{rt.revokeTxHash}</a> : <span className="muted">{st === "revoked" ? "none yet: this desk is a dry run, so no transaction was sent" : "none yet"}</span>)}
+        </dl>
+        <p className="mt-3 text-xs faint">Dry run: the desk enforces the same limits and the revoke below is real in the desk, but no Celo transaction exists until the owner grants and revokes with their key (<span className="font-mono">npm run altana:grant</span>, <span className="font-mono">npm run altana:revoke</span>).</p>
+      </div>
+
+      <div className="card p-5 sm:p-6">
+        <p className="font-semibold">See it for yourself</p>
+        <p className="text-sm muted mt-1">The agent tries to pay 1 USD₮ to {m.payees[0]?.name ?? "a payee"}. Before revoke it is approved. After revoke it is refused.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn btn-yellow" disabled={!!busy} onClick={onTry}>{busy === "try" ? "Trying…" : "Let the agent try a payout"}</button>
+          {st === "active" && !confirm && <button className="btn btn-ghost !border-orange/60 text-orange" onClick={() => setConfirm(true)}>Revoke session…</button>}
+          {st === "active" && confirm && (
+            <>
+              <button className="btn bg-orange text-black" disabled={!!busy} onClick={() => { setConfirm(false); onRevoke(); }}>Yes, revoke now</button>
+              <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Keep it</button>
+            </>
+          )}
+        </div>
+        {attempts.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {attempts.map((p) => (
+              <li key={p.id} className="rounded-xl border hairline p-3 flex items-start justify-between gap-3">
+                <div className="min-w-0"><p className="font-mono text-xs faint">{p.invoiceId}</p><p className="text-sm muted">{p.reasons[0]}</p></div>
+                <Verdict v={p.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 

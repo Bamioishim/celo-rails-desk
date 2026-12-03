@@ -36,6 +36,9 @@ export default function Home() {
             Rails Desk is a payout agent for teams that pay contractors in USD₮ on Celo. It pays from a wallet you own, under a
             session key with a weekly cap, an allowlist and an expiry. The chain enforces them, and one transaction revokes it.
           </p>
+          <p className="mt-4 max-w-2xl leading-relaxed border-l-2 border-yellow pl-4">
+            <b>The job:</b> Kestrel Studio&apos;s payout agent pays its three contractors, Ana, Tomás and Priya, every week under a 500 USD₮ weekly cap. It reads their invoices, pays the right ones, asks Kestrel before anything over 150, and refuses a payout to a changed address.
+          </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/app" className="btn btn-yellow">Open the desk →</Link>
             <a href="#how" className="btn btn-ghost">See how it works</a>
@@ -53,7 +56,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs faint">Numbers from the sample desk: Kestrel Studio paying three freelancers.</p>
+          <p className="mt-3 text-xs faint">Numbers from the sample desk: Kestrel Studio paying its three contractors. Names and addresses are placeholders.</p>
         </section>
 
         {/* Problem */}
