@@ -48,7 +48,7 @@ export function StepFlow() {
             role="tab"
             aria-selected={n === i}
             onClick={() => go(n)}
-            className={`min-h-[56px] px-1 py-2 text-left sm:px-4 border-r last:border-r-0 hairline transition-colors ${n === i ? "bg-yellow text-black" : "hover:bg-white/5"}`}
+            className={`min-h-[56px] px-1 py-2 text-left sm:px-4 border-r last:border-r-0 hairline transition-colors ${n === i ? "bg-yellow text-white" : "hover:bg-black/5"}`}
           >
             <span className="block text-[13px] sm:text-sm font-semibold">{x.t}</span>
           </button>
@@ -64,7 +64,7 @@ export function StepFlow() {
             <button className="btn btn-ghost" onClick={() => setAuto((a) => !a)} aria-pressed={auto}>{auto ? "Pause" : "Play the week"}</button>
           </div>
         </div>
-        <div className="p-5 sm:p-8 bg-black/40 min-h-[300px]">
+        <div className="p-5 sm:p-8 bg-[#fbf8f2] min-h-[300px]">
           <StepVisual i={i} />
         </div>
       </div>
@@ -81,7 +81,7 @@ function Meter({ used, cap, head = 5 }: { used: number; cap: number; head?: numb
         <span>This week</span>
         <span className="font-mono">{used} / {cap} USD₮</span>
       </div>
-      <div className="relative h-2.5 rounded-full bg-white/10 overflow-hidden">
+      <div className="relative h-2.5 rounded-full bg-black/10 overflow-hidden">
         <div className="absolute inset-y-0 left-0 bg-yellow transition-all duration-500" style={{ width: pct + "%" }} />
         <div className="absolute inset-y-0 right-0 bg-orange/40" style={{ width: headPct + "%" }} title="Kept for relay fees" />
       </div>
@@ -213,7 +213,7 @@ export function Simulator() {
               <button
                 key={p.label}
                 onClick={() => { setWho(p.who); setAmt(p.amt); setDup(false); }}
-                className={`min-h-[40px] px-3 rounded-full text-xs font-medium border transition-colors ${who === p.who && amt === p.amt ? "bg-ink text-black border-ink" : "hairline hover:bg-white/5"}`}
+                className={`min-h-[40px] px-3 rounded-full text-xs font-medium border transition-colors ${who === p.who && amt === p.amt ? "bg-ink text-white border-ink" : "hairline hover:bg-black/5"}`}
               >
                 {p.label}
               </button>
@@ -254,7 +254,7 @@ export function Simulator() {
               key={l as string}
               aria-pressed={v as boolean}
               onClick={() => (set as (b: boolean) => void)(!(v as boolean))}
-              className={`min-h-[44px] rounded-xl text-xs font-semibold border transition-colors ${v ? "bg-orange text-black border-orange" : "hairline hover:bg-white/5"}`}
+              className={`min-h-[44px] rounded-xl text-xs font-semibold border transition-colors ${v ? "bg-orange text-white border-orange" : "hairline hover:bg-black/5"}`}
             >
               {l as string}
             </button>
@@ -262,7 +262,7 @@ export function Simulator() {
         </div>
       </div>
 
-      <div className="p-5 sm:p-8 bg-black/40 space-y-5" aria-live="polite">
+      <div className="p-5 sm:p-8 bg-[#fbf8f2] space-y-5" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           <p className="eyebrow">Desk verdict</p>
           <Verdict v={d.verdict} />

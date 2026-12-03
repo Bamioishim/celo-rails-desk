@@ -4,7 +4,7 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
-const serif = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", weight: ["300", "400"], style: ["normal", "italic"] });
+const serif = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", style: ["normal", "italic"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: "Rails Desk · Payout agent with limits, on Celo",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Rails Desk pays your contractors' invoices in USD₮ on Celo, from a wallet you own, inside a weekly cap, a payee allowlist and an expiry you set. Revocable in one transaction.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#050505" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f6f1e9" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

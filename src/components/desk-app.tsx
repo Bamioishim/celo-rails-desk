@@ -109,7 +109,7 @@ export default function DeskApp() {
 
   return (
     <div className="min-h-screen grid-bg pb-24">
-      <header className="sticky top-0 z-30 bg-black/80 backdrop-blur-md border-b hairline">
+      <header className="sticky top-0 z-30 bg-[#f6f1e9]/90 backdrop-blur-md border-b hairline">
         <div className="mx-auto max-w-5xl px-4 flex items-center justify-between h-14 gap-3">
           <Logo small />
           <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function DeskApp() {
 function Toast({ t }: { t: { kind: "ok" | "err"; text: string } }) {
   return (
     <div role="status" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-[max(1rem,env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-md rise">
-      <div className={`rounded-2xl px-4 py-3 text-sm shadow-2xl border ${t.kind === "ok" ? "bg-[#10140c] border-green/40" : "bg-[#1a100a] border-orange/50"}`}>{t.text}</div>
+      <div className={`rounded-2xl px-4 py-3 text-sm shadow-2xl border ${t.kind === "ok" ? "bg-[#f1f7ee] border-green/40" : "bg-[#fbeee9] border-orange/50"}`}>{t.text}</div>
     </div>
   );
 }
@@ -218,7 +218,7 @@ function Summary({ desk }: { desk: DeskPublic }) {
           <p className="text-xs muted">USD₮ used this week</p>
         </div>
       </div>
-      <div className="mt-4 h-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-yellow transition-all duration-500" style={{ width: pct + "%" }} /></div>
+      <div className="mt-4 h-2 rounded-full bg-black/10 overflow-hidden"><div className="h-full bg-yellow transition-all duration-500" style={{ width: pct + "%" }} /></div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs muted">
         <span>OK needed above <b className="text-ink">{m.reviewLimit}</b></span>
         <span><b className="text-ink">{m.payees.length}</b> payees</span>
@@ -498,7 +498,7 @@ function SessionPanel({ desk, busy, onRevoke, onTry }: { desk: DeskPublic; busy:
           {st === "active" && !confirm && <button className="btn btn-ghost !border-orange/60 text-orange" onClick={() => setConfirm(true)}>Revoke session…</button>}
           {st === "active" && confirm && (
             <>
-              <button className="btn bg-orange text-black" disabled={!!busy} onClick={() => { setConfirm(false); onRevoke(); }}>Yes, revoke now</button>
+              <button className="btn bg-orange text-white" disabled={!!busy} onClick={() => { setConfirm(false); onRevoke(); }}>Yes, revoke now</button>
               <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Keep it</button>
             </>
           )}
@@ -576,7 +576,7 @@ function MandateEditor({ desk, busy, onSave, onRevoke, onFresh }: { desk: DeskPu
           {!revoked && !confirm && <button className="btn btn-ghost !border-orange/60 text-orange" onClick={() => setConfirm(true)}>Revoke…</button>}
           {!revoked && confirm && (
             <>
-              <button className="btn bg-orange text-black" disabled={!!busy} onClick={() => { setConfirm(false); onRevoke(); }}>Yes, revoke now</button>
+              <button className="btn bg-orange text-white" disabled={!!busy} onClick={() => { setConfirm(false); onRevoke(); }}>Yes, revoke now</button>
               <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Keep it</button>
             </>
           )}
@@ -609,7 +609,7 @@ function Connect({ desk, keys, say }: { desk: DeskPublic; keys: Keys; say: (k: "
       <div className="card p-5 sm:p-6">
         <p className="font-semibold">Agent key</p>
         <p className="text-sm muted mt-1">Can propose payouts and read their status. Cannot change the mandate or approve itself.</p>
-        <p className="mt-3 font-mono text-xs break-hex rounded-xl bg-black/60 border hairline p-3">{show ? keys.agentKey : "rd_agent_" + "•".repeat(24)}</p>
+        <p className="mt-3 font-mono text-xs break-hex rounded-xl bg-[#f3ede2] border hairline p-3">{show ? keys.agentKey : "rd_agent_" + "•".repeat(24)}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn btn-ghost" onClick={() => setShow((x) => !x)}>{show ? "Hide" : "Reveal"}</button>
           <button className="btn btn-ghost" onClick={() => copy(keys.agentKey, "Agent key")}>Copy key</button>
@@ -620,7 +620,7 @@ function Connect({ desk, keys, say }: { desk: DeskPublic; keys: Keys; say: (k: "
           <p className="font-semibold">Propose from your own agent</p>
           <button className="btn btn-ghost" onClick={() => copy(curl.replace("rd_agent_…", keys.agentKey), "curl command")}>Copy</button>
         </div>
-        <pre className="mt-3 font-mono text-[11px] leading-relaxed overflow-x-auto rounded-xl bg-black/60 border hairline p-3"><code>{curl}</code></pre>
+        <pre className="mt-3 font-mono text-[11px] leading-relaxed overflow-x-auto rounded-xl bg-[#f3ede2] border hairline p-3"><code>{curl}</code></pre>
       </div>
       <div className="card p-5 sm:p-6">
         <p className="font-semibold">Onchain status</p>

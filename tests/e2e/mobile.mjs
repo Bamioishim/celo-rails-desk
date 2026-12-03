@@ -38,8 +38,17 @@ for (const devName of ["iPhone 13", "iPhone SE"]) {
   await smallTargets(page, L("landing"));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${devName}-landing.png`, fullPage: true });
 
+  // Landing sections + nav anchors are real
+  for (const id of ["features", "how", "questions", "try"]) ok(L(`landing #${id} exists`), (await page.locator("#" + id).count()) === 1);
+  ok(L("no numbered step labels"), !/\bStep \d\b|\b0[1-5]\b/.test(await page.locator("main, body").first().innerText()));
+  await page.getByRole("link", { name: "Try the simulated demo" }).first().tap();
+  await page.waitForURL("**/demo");
+  await noOverflow(page, L("demo"));
+  await smallTargets(page, L("demo"));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${devName}-demo.png`, fullPage: true });
+
   // Step cards
-  await page.locator("#how").scrollIntoViewIfNeeded();
+  await page.getByRole("tab", { name: /Grant/ }).scrollIntoViewIfNeeded();
   for (const t of ["Read", "Check", "Pay", "Revoke", "Grant"]) {
     await page.getByRole("tab", { name: new RegExp(t) }).tap();
     ok(L(`step tab ${t} selects`), (await page.getByRole("tab", { name: new RegExp(t) }).getAttribute("aria-selected")) === "true");
@@ -80,7 +89,7 @@ for (const devName of ["iPhone 13", "iPhone SE"]) {
   await noOverflow(page, L("landing after sim"));
 
   // Open the desk
-  await page.getByRole("link", { name: "Open the desk →" }).first().tap();
+  await page.getByRole("link", { name: "Open the app" }).last().tap();
   await page.waitForURL("**/app");
   await page.getByRole("button", { name: "Run payout agent" }).waitFor();
   await noOverflow(page, L("app inbox"));
