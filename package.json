@@ -1,0 +1,38 @@
+{
+  "name": "celo-rails-desk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3107",
+    "build": "next build",
+    "start": "next start -p 3107",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "agent:run": "tsx scripts/run-agent.ts",
+    "erc8004:register": "tsx scripts/register-agent.ts",
+    "altana:grant": "tsx scripts/grant-session.ts",
+    "altana:revoke": "tsx scripts/revoke-session.ts",
+    "tag:verify": "tsx scripts/verify-tag.ts"
+  },
+  "dependencies": {
+    "@altananetwork/sdk": "^1.2.0",
+    "@celo/attribution-tags": "^0.7.0",
+    "next": "^16.4.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.65.2",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
