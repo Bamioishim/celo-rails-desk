@@ -2,7 +2,7 @@ import { sampleAddress, USDT } from "./celo";
 import type { Mandate, Payee } from "./policy";
 
 /**
- * Sample desk: Kestrel Studio, a small remote design studio that pays three
+ * Sample desk: Bamio Studio, a small remote design studio that pays three
  * freelancers every week. Addresses are derived placeholders, not real people;
  * replace them with real payees before going live.
  */
@@ -17,8 +17,8 @@ export function sampleMandate(now = new Date()): Mandate {
   const exp = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
   exp.setUTCHours(23, 59, 0, 0);
   return {
-    owner: "Kestrel Studio",
-    agentName: "Kestrel payout agent",
+    owner: "Bamio Studio",
+    agentName: "Bamio payout agent",
     token: USDT.address,
     weeklyCap: "500",
     reviewLimit: "150",

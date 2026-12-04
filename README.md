@@ -70,7 +70,7 @@ Live site: [celo-rails-desk.vercel.app](https://celo-rails-desk.vercel.app). Sim
 
 ## Named user and the job
 
-**Kestrel Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its contractors every week. The demo week is still the sample cast: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). That cast is what the changed-wallet catch runs on, invoice KS-1043.
+**Bamio Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its contractors every week. The demo week is still the sample cast: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). That cast is what the changed-wallet catch runs on, invoice KS-1043.
 
 The real outside payee is **Addz ([@Addz_0x](https://x.com/Addz_0x))**, at `0xA346CBB9c02E1090e112458C1B4686Ba210296b1`. That address is on the desk's approved payee list. It is a normal wallet, not a contract, and it had no Celo transactions when it was added. The tagged payout to Addz has **not** been sent.
 
@@ -92,7 +92,7 @@ The Textile local-currency payout stays a dry run with a live preview price. Not
 - **Onchain, through Altana:** the session key can only call USD₮ `transfer`, only up to 500 USD₮ a week, and it expires after 30 days. One transaction revokes it. The session is granted with `register: false`, so it has no public Keystore entry; the account itself enforces the limits, and the revoke removes the account-level authority.
 - **In the desk, before anything is signed:** only approved payees get paid. A known name with a new address is blocked, and so is a duplicate invoice. Anything over 150 USD₮ waits for the owner's OK. Every decision is written to a SHA-256 hash-chained receipt list.
 
-The demo week is "Kestrel Studio" paying three sample freelancers. Those three names and addresses are placeholders. Addz is the real outside payee on the approved list; no payout to that address has been sent.
+The demo week is "Bamio Studio" paying three sample freelancers. Those three names and addresses are placeholders. Addz is the real outside payee on the approved list; no payout to that address has been sent.
 
 ## Local-currency payouts (Textile FX)
 

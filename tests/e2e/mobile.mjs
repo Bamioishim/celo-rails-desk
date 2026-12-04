@@ -127,7 +127,7 @@ for (const devName of ["iPhone 13", "iPhone SE"]) {
 
   // Session: granted → try → revoke → refused
   await page.getByRole("tab", { name: "Session" }).tap();
-  ok(L("landing/app names Kestrel job"), (await page.locator("main").innerText()).includes("contractors"));
+  ok(L("landing/app names Bamio job"), (await page.locator("main").innerText()).includes("contractors"));
   await page.getByRole("button", { name: "Let the agent try a payout" }).tap();
   await page.getByText("Agent paid 1 USD₮").waitFor();
   await page.getByRole("button", { name: "Revoke session…" }).tap();

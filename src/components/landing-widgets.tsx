@@ -19,11 +19,11 @@ const WEEK = [
 ];
 
 const STEPS = [
-  { t: "Grant", h: "Kestrel signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days. It does not know which address is the real payee: the desk checks that before anything is signed." },
+  { t: "Grant", h: "Bamio signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days. It does not know which address is the real payee: the desk checks that before anything is signed." },
   { t: "Read", h: "The agent reads this week's invoices", d: "Four invoices came in, 570 USD₮ in total. One of them asks to be paid to a new wallet, urgently, skipping the usual checks." },
-  { t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Kestrel approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction. This check runs in the desk, before signing." },
-  { t: "Pay", h: "Approved invoices are paid on Celo", d: "The agent's session pays Ana and Priya from Kestrel's own wallet. Each transfer carries an ERC-8021 tag and lands on a hash-chained receipt. Tomás waits for one tap." },
-  { t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Kestrel revokes the session in one transaction. The very next payout attempt is refused, wherever the agent runs, because the account no longer accepts that key." },
+  { t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Bamio approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction. This check runs in the desk, before signing." },
+  { t: "Pay", h: "Approved invoices are paid on Celo", d: "The agent's session pays Ana and Priya from Bamio's own wallet. Each transfer carries an ERC-8021 tag and lands on a hash-chained receipt. Tomás waits for one tap." },
+  { t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Bamio revokes the session in one transaction. The very next payout attempt is refused, wherever the agent runs, because the account no longer accepts that key." },
 ];
 
 export function StepFlow() {
@@ -95,7 +95,7 @@ function StepVisual({ i }: { i: number }) {
       <div className="rise space-y-3 font-mono text-[13px]">
         <p className="eyebrow">grantSession · Celo 42220</p>
         {[
-          ["wallet", "Kestrel Studio (Altana)"],
+          ["wallet", "Bamio Studio (Altana)"],
           ["calls", "USD₮ · transfer(address,uint256)"],
           ["spend", "500 USD₮ / week"],
           ["expiry", "30 days"],
@@ -154,7 +154,7 @@ function StepVisual({ i }: { i: number }) {
     <div className="rise space-y-4">
       <div className="rounded-xl border border-orange/40 p-4">
         <p className="font-mono text-xs text-orange">revokeSession · one transaction</p>
-        <p className="mt-2 text-sm">The session&apos;s authority is removed from Kestrel&apos;s Altana account on Celo.</p>
+        <p className="mt-2 text-sm">The session&apos;s authority is removed from Bamio&apos;s Altana account on Celo.</p>
       </div>
       <div className="rounded-xl border hairline p-4 font-mono text-xs space-y-1">
         <p className="faint">next payout attempt</p>
@@ -200,7 +200,7 @@ export function CaughtThenRevoked({ proofs }: { proofs: Proof[] }) {
           <div className="rise space-y-3">
             <div className="rounded-xl border border-orange/40 p-4">
               <p className="font-mono text-xs text-orange">revokeSession · one transaction</p>
-              <p className="mt-2 text-sm">The session&apos;s authority is removed from Kestrel&apos;s Altana account on Celo.</p>
+              <p className="mt-2 text-sm">The session&apos;s authority is removed from Bamio&apos;s Altana account on Celo.</p>
             </div>
             <div className="rounded-xl border hairline p-4 font-mono text-xs space-y-1">
               <p className="faint">next payout: KS-1044 · Priya Shah · 90 USD₮</p>
@@ -208,7 +208,7 @@ export function CaughtThenRevoked({ proofs }: { proofs: Proof[] }) {
             </div>
           </div>
         ) : (
-          <p className="text-sm muted leading-relaxed">Kestrel doesn&apos;t trust this week&apos;s inbox. One transaction from the owner&apos;s wallet takes the agent&apos;s session back, and the next payout is refused.</p>
+          <p className="text-sm muted leading-relaxed">Bamio doesn&apos;t trust this week&apos;s inbox. One transaction from the owner&apos;s wallet takes the agent&apos;s session back, and the next payout is refused.</p>
         )}
         <button className="btn btn-ghost" onClick={() => setRevoked((r) => !r)} aria-pressed={revoked}>{revoked ? "Undo" : "Revoke the session"}</button>
         <div className="space-y-2 pt-2">

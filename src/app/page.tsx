@@ -12,7 +12,7 @@ export default function Home() {
             Your agent proposes.<span>Your rails decide.</span>
           </h1>
           <p className="sub">
-            Kestrel Studio’s payout agent pays its three contractors in USD₮ on Celo, from a wallet the studio owns, under a 500 USD₮ weekly cap. Every payout is checked first, then recorded as a receipt.
+            Bamio Studio’s payout agent pays its three contractors in USD₮ on Celo, from a wallet the studio owns, under a 500 USD₮ weekly cap. Every payout is checked first, then recorded as a receipt.
           </p>
           <div className="ctas">
             <Link href="/demo" className="btn dark">Try the simulated demo</Link>
@@ -27,12 +27,12 @@ export default function Home() {
         <div className="cut"><i /></div>
         <div className="wrap">
           <div className="shot">
-            <div className="bar"><b /><b /><b /><span>railsdesk / kestrel studio / control room</span></div>
+            <div className="bar"><b /><b /><b /><span>railsdesk / bamio studio / control room</span></div>
             <div className="app">
               <div className="side"><div className="on">Inbox</div><div>Needs OK · 1</div><div>Payouts</div><div>Session</div><div>Mandate</div><div>Connect</div></div>
               <div className="main">
                 <div className="hd">
-                  <div><small>Working for</small><h3>Kestrel Studio</h3></div>
+                  <div><small>Working for</small><h3>Bamio Studio</h3></div>
                   <div className="cap">210<span style={{ color: "#9a9388", fontSize: 18 }}> / 500</span><s>USD₮ used this week</s></div>
                 </div>
                 <div className="meter"><i /></div>
@@ -62,7 +62,7 @@ export default function Home() {
         <section id="how" style={{ paddingTop: 20 }}>
           <h2>How it works, <span>from grant to revoke.</span></h2>
           <div className="how">
-            <div><h4>Grant</h4><p>Kestrel signs one Altana session: USD₮ transfer only, 500 a week, 30 days.</p></div>
+            <div><h4>Grant</h4><p>Bamio signs one Altana session: USD₮ transfer only, 500 a week, 30 days.</p></div>
             <div><h4>Read</h4><p>The agent reads this week’s four invoices, 570 USD₮ in total.</p></div>
             <div><h4>Check</h4><p>Each gets a verdict: approved, needs your OK, or blocked.</p></div>
             <div><h4>Pay</h4><p>Approved invoices are paid on Celo, in USD₮ or wBRL via Textile FX.</p></div>
@@ -85,7 +85,7 @@ export default function Home() {
             </div>
             <div className="card">
               <h3>The real app</h3>
-              <p>Open a desk with Kestrel’s inbox, run the payout agent, approve the one that needs you, read every receipt and revoke the session.</p>
+              <p>Open a desk with Bamio’s inbox, run the payout agent, approve the one that needs you, read every receipt and revoke the session.</p>
               <div className="demo">
                 <div className="r"><span>Altana wallet</span><span style={{ color: "#9a9388" }}>granted by the owner</span></div>
                 <div className="r"><span>Textile FX</span><span style={{ color: "#9a9388" }}>dry run, live prices</span></div>

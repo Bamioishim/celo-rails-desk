@@ -470,7 +470,7 @@ function SessionPanel({ desk, busy, onRevoke, onTry }: { desk: DeskPublic; busy:
   return (
     <section className="space-y-4">
       <div className="card p-5 sm:p-6">
-        <p className="eyebrow">Altana session key · Kestrel payout agent</p>
+        <p className="eyebrow">Altana session key · Bamio payout agent</p>
         <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Session state">
           {[["Granted", true], [st === "expired" ? "Expired" : "Revoked", st !== "active"]].map(([l, on], i) => (
             <div key={i} className={`rounded-xl border p-3 text-center text-sm font-semibold ${on ? (i === 0 ? "border-green/50 text-green" : "border-orange/60 bg-orange/10 text-orange") : "hairline faint"}`}>

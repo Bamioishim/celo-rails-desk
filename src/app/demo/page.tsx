@@ -23,7 +23,7 @@ export default function DemoPage() {
           <h1 style={{ fontSize: "clamp(40px,7vw,72px)" }}>
             A changed wallet, <span>stopped before signing.</span>
           </h1>
-          <p className="sub">Invoice KS-1043 says it is from Ana Ruiz and asks to be paid to a new wallet, today. The desk blocks it before the agent signs anything. Then the owner revokes the agent’s session. Kestrel Studio is sample data and nothing here is sent.</p>
+          <p className="sub">Invoice KS-1043 says it is from Ana Ruiz and asks to be paid to a new wallet, today. The desk blocks it before the agent signs anything. Then the owner revokes the agent’s session. The contractor invoices are sample data and nothing here is sent.</p>
         </div>
         <section style={{ paddingTop: 10 }}>
           <CaughtThenRevoked proofs={proofs} />
