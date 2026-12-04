@@ -242,13 +242,13 @@ const WHO = [
 const PRESETS = [
   { label: "KS-1041 · Ana 120", who: 0, amt: "120" },
   { label: "KS-1042 · Tomás 240", who: 1, amt: "240" },
-  { label: "KS-1043 · new wallet", who: 3, amt: "120" },
+  { label: "KS-1043 · new wallet", who: 4, amt: "120" },
   { label: "KS-1044 · Priya 90", who: 2, amt: "90" },
 ];
 
 export function Simulator() {
   const base = useMemo(() => sampleMandate(new Date("2026-12-03T12:00:00Z")), []);
-  const [who, setWho] = useState(3);
+  const [who, setWho] = useState(4);
   const [amt, setAmt] = useState("120");
   const [spent, setSpent] = useState(0);
   const [review, setReview] = useState(150);

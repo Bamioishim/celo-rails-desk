@@ -70,7 +70,9 @@ Live site: [celo-rails-desk.vercel.app](https://celo-rails-desk.vercel.app). Sim
 
 ## Named user and the job
 
-**Kestrel Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its three contractors every week: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). The agent works from Kestrel's Altana smart agentic wallet under a **500 USD₮ weekly cap**, a contract allowlist and a 30-day expiry. The studio and the payee addresses are sample data until a real studio is connected.
+**Kestrel Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its contractors every week. The demo week is still the sample cast: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). That cast is what the changed-wallet catch runs on, invoice KS-1043.
+
+The real outside payee is **Addz ([@Addz_0x](https://x.com/Addz_0x))**, at `0xA346CBB9c02E1090e112458C1B4686Ba210296b1`. That address is on the desk's approved payee list. It is a normal wallet, not a contract, and it had no Celo transactions when it was added. The tagged payout to Addz has **not** been sent.
 
 ## Altana submission checklist
 
@@ -90,7 +92,7 @@ The Textile local-currency payout stays a dry run with a live preview price. Not
 - **Onchain, through Altana:** the session key can only call USD₮ `transfer`, only up to 500 USD₮ a week, and it expires after 30 days. One transaction revokes it. The session is granted with `register: false`, so it has no public Keystore entry; the account itself enforces the limits, and the revoke removes the account-level authority.
 - **In the desk, before anything is signed:** only approved payees get paid. A known name with a new address is blocked, and so is a duplicate invoice. Anything over 150 USD₮ waits for the owner's OK. Every decision is written to a SHA-256 hash-chained receipt list.
 
-The sample desk is "Kestrel Studio" paying three freelancers. Those names and addresses are placeholders and are labeled as sample data.
+The demo week is "Kestrel Studio" paying three sample freelancers. Those three names and addresses are placeholders. Addz is the real outside payee on the approved list; no payout to that address has been sent.
 
 ## Local-currency payouts (Textile FX)
 
@@ -127,10 +129,10 @@ npm run typecheck
 
 ## Still needed before submission
 
-2. Enroll on Loops House to get the `celo_…` attribution code, then set `CELO_ATTRIBUTION_CODE`.
-3. Create the Altana wallet and session. Keep `OWNER_PRIVATE_KEY` and `AGENT_SESSION_KEY` in `.env.local` only.
-4. Register the agent on ERC-8004.
-5. Make one tagged payout on Celo mainnet to a person outside the team, plus one tagged Textile FX conversion (USD₮ → wBRL or wARS) paid to a recipient outside the team. This needs `TEXTILE_API_KEY`.
-6. Replace the sample studio with a real named user.
+- Loops House enrollment is done. The attribution tag is `celo_ff95f9569f47`, saved in local `.env.local` only (git ignores that file).
+- The owner signer and the agent session key are created locally, in `.env.local` only. The Altana smart-wallet session itself is not granted onchain yet.
+- Register the agent on ERC-8004.
+- Make one tagged payout on Celo mainnet to Addz (`0xA346CBB9c02E1090e112458C1B4686Ba210296b1`). The Textile FX conversion stays a dry run for this Altana entry.
+- Send the grant and the revoke. The first admin action needs about 9.06 CELO for Altana's admin Keystore registration.
 
 Copy `.env.example` to `.env.local`. Never commit real keys.

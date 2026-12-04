@@ -10,6 +10,7 @@ export const SAMPLE_PAYEES: Payee[] = [
   { name: "Ana Ruiz", role: "Illustrator", address: sampleAddress("ana") },
   { name: "Tomás Ferreira", role: "Front-end developer, paid in wBRL", address: sampleAddress("tomas"), currency: "wBRL" },
   { name: "Priya Shah", role: "Copywriter", address: sampleAddress("priya") },
+  { name: "Addz (@Addz_0x)", role: "Named outside payee", address: "0xA346CBB9c02E1090e112458C1B4686Ba210296b1" },
 ];
 
 export function sampleMandate(now = new Date()): Mandate {
