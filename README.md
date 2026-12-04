@@ -52,11 +52,13 @@ Live site: [celo-rails-desk.vercel.app](https://celo-rails-desk.vercel.app). Sim
 
 ### Landing page
 
-![Landing page, desktop](screenshots/landing-desktop.png)
+![Landing page, full page from top to footer](screenshots/landing-desktop.png)
 
 ![Landing page, phone](screenshots/landing-phone.png)
 
 ### Desk app
+
+![Desk app, long shot: Inbox, then Session, Mandate and Connect](screenshots/app-long.png)
 
 ![Desk inbox](screenshots/app-inbox.png)
 
