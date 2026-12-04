@@ -14,7 +14,8 @@
     "altana:grant": "tsx --conditions=react-server scripts/grant-session.ts",
     "altana:revoke": "tsx scripts/revoke-session.ts",
     "tag:verify": "tsx scripts/verify-tag.ts",
-    "textile:quote": "tsx --conditions=react-server scripts/textile-quote.ts"
+    "textile:quote": "tsx --conditions=react-server scripts/textile-quote.ts",
+    "altana:quote": "tsx --conditions=react-server scripts/quote-session.ts"
   },
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",

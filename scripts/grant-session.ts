@@ -3,11 +3,23 @@
  *
  *   npm run altana:grant                 # dry run: prints exactly what would be granted
  *   npm run altana:grant -- --desk desk_… # use that desk's mandate
- *   npm run altana:grant -- --send       # really grant (costs a small relay + Keystore fee)
+ *   npm run altana:grant -- --send       # really grant
+ *   npm run altana:grant -- --send --register  # also list the session key in Altana's Keystore
+ *
+ * The session is granted with `register: false` by default: the account-level
+ * authorization (calls, spend cap, expiry) is written onchain exactly the same,
+ * but the session key gets no public Keystore entry, so its registration fee
+ * is skipped. Two costs remain on a wallet's FIRST admin action, and the SDK
+ * adds them whatever `register` says:
+ *   - Altana prepends `initialRegisterKey` for the ADMIN key (Celo keeps its own
+ *     Keystore), paid in CELO with a 10% margin that is refunded. Run
+ *     `npm run altana:quote` for today's figure.
+ *   - After the grant confirms, the wallet is registered as an ERC-8004 agent on
+ *     Celo in a transaction of its own (relay fee only, no protocol fee).
+ * Plus the relay fee on each transaction, paid in USD₮ here.
  *
  * Needs OWNER_PRIVATE_KEY (wallet admin), AGENT_SESSION_KEY (the agent's key)
- * and CELO_ATTRIBUTION_CODE in .env.local. The first admin action also
- * registers the wallet as an ERC-8004 agent on Celo (Altana does it).
+ * and CELO_ATTRIBUTION_CODE in .env.local.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +29,9 @@ import { toUnits } from "../src/lib/policy";
 import { LOCAL_TOKENS, TEXTILE_REACTOR_CELO, TEXTILE_VAULT_EXECUTOR_CELO } from "../src/lib/textile";
 import { previewFx } from "../src/lib/server/textile";
 import { celoCode, key, loadMandate, SEND, stop } from "./_env";
+
+/** Keystore listing for the session key. Off unless --register is passed. */
+const REGISTER = process.argv.includes("--register");
 
 const m = loadMandate();
 const cap = toUnits(m.weeklyCap)!;
@@ -60,6 +75,8 @@ for (const l of localCaps) console.log("  local cap     ", l.token, l.limit.toSt
 console.log("  expiry        ", new Date(expiry * 1000).toISOString());
 console.log("  tag codes     ", ["altana", APP_CODE, celoCode() ?? "<CELO_ATTRIBUTION_CODE missing>"].join(","));
 console.log("  ERC-8004      ", JSON.stringify(identity));
+console.log("  first action  ", "a new wallet also pays Altana's admin Keystore registration in CELO, then an ERC-8004 agent registration (relay fee only). See npm run altana:quote");
+console.log("  Keystore      ", REGISTER ? "session key listed (register: true, pays the registration fee)" : "session key not listed (register: false, no session registration fee)");
 
 const owner = key("OWNER_PRIVATE_KEY");
 const agent = key("AGENT_SESSION_KEY");
@@ -85,10 +102,12 @@ const session = await client.grantSession({
   permissions,
   expiry,
   feeToken: USDT.address,
+  register: REGISTER,
 } as never);
 console.log("status:", session.status, "tx:", session.transactionHash);
+for (const l of session.legs ?? []) console.log("  leg:", l.chainId, l.kind, l.status, l.transactionHash ?? l.reason ?? "");
 for (const a of session.agentIdentities ?? []) console.log("ERC-8004:", JSON.stringify(a));
 const out = path.resolve(process.cwd(), process.env.ALTANA_SESSION_FILE || "data/session.json");
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, JSON.stringify(sdk.serializeSession(session), null, 2));
+fs.writeFileSync(out, JSON.stringify({ ...sdk.serializeSession(session), registered: REGISTER, grantTx: session.transactionHash ?? null }, null, 2));
 console.log("Saved serialized session (no secret inside) to", out);

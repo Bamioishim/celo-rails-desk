@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { buildPayoutCall, USDT } from "@/lib/celo";
+import { buildPayoutCall, CELO_EXPLORER, USDT } from "@/lib/celo";
 import { decide, fmt, toUnits, short } from "@/lib/policy";
 import { sampleAddress } from "@/lib/celo";
-import { sampleMandate, SAMPLE_PAYEES } from "@/lib/sample";
+import { sampleInvoices, sampleMandate, SAMPLE_PAYEES } from "@/lib/sample";
 import { Calldata, Verdict } from "./ui";
 
 /* ------------------------------------------------------------------ */
@@ -19,11 +19,11 @@ const WEEK = [
 ];
 
 const STEPS = [
-  { t: "Grant", h: "Kestrel signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days." },
+  { t: "Grant", h: "Kestrel signs one session for its agent", d: "The studio's Altana wallet grants the agent a session key. The chain will only let that key call USD₮.transfer, only up to 500 USD₮ a week, and only for 30 days. It does not know which address is the real payee: the desk checks that before anything is signed." },
   { t: "Read", h: "The agent reads this week's invoices", d: "Four invoices came in, 570 USD₮ in total. One of them asks to be paid to a new wallet, urgently, skipping the usual checks." },
-  { t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Kestrel approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction." },
+  { t: "Check", h: "Every invoice gets a verdict", d: "The desk checks each one against the payees Kestrel approved, a 150 USD₮ review limit, duplicates and the weekly cap. Text in an invoice is treated as data, never as an instruction. This check runs in the desk, before signing." },
   { t: "Pay", h: "Approved invoices are paid on Celo", d: "The agent's session pays Ana and Priya from Kestrel's own wallet. Each transfer carries an ERC-8021 tag and lands on a hash-chained receipt. Tomás waits for one tap." },
-  { t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Kestrel revokes the session. The very next payout attempt fails onchain, wherever the agent runs." },
+  { t: "Revoke", h: "One transaction takes it all back", d: "If anything looks wrong, Kestrel revokes the session in one transaction. The very next payout attempt is refused, wherever the agent runs, because the account no longer accepts that key." },
 ];
 
 export function StepFlow() {
@@ -153,12 +153,77 @@ function StepVisual({ i }: { i: number }) {
   return (
     <div className="rise space-y-4">
       <div className="rounded-xl border border-orange/40 p-4">
-        <p className="font-mono text-xs text-orange">revokeSession · confirmed</p>
-        <p className="mt-2 text-sm">Session key revoked in the Altana Keystore on Celo.</p>
+        <p className="font-mono text-xs text-orange">revokeSession · one transaction</p>
+        <p className="mt-2 text-sm">The session&apos;s authority is removed from Kestrel&apos;s Altana account on Celo.</p>
       </div>
       <div className="rounded-xl border hairline p-4 font-mono text-xs space-y-1">
         <p className="faint">next payout attempt</p>
-        <p className="text-orange">✕ reverted at validation: key revoked</p>
+        <p className="text-orange">✕ refused: the account no longer accepts this key</p>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The catch: KS-1043 blocked before signing, then the owner revokes   */
+/* ------------------------------------------------------------------ */
+
+export type Proof = { label: string; hash: string | null; note: string };
+
+const KS1043 = sampleInvoices()[2];
+
+export function CaughtThenRevoked({ proofs }: { proofs: Proof[] }) {
+  const m = useMemo(() => sampleMandate(new Date("2026-12-03T12:00:00Z")), []);
+  const onFile = m.payees.find((p) => p.name === KS1043.payeeName)!;
+  const d = decide(m, KS1043, { now: new Date("2026-12-03T12:00:00Z"), spentThisWeek: 0n, seenInvoiceIds: new Set() });
+  const [revoked, setRevoked] = useState(false);
+  const after = decide({ ...m, revokedAt: "2026-12-03T12:05:00Z" }, { invoiceId: "KS-1044", payeeName: "Priya Shah", to: m.payees[2].address, amount: "90", memo: "" }, { now: new Date("2026-12-03T12:06:00Z"), spentThisWeek: 0n, seenInvoiceIds: new Set() });
+  return (
+    <div className="card overflow-hidden grid md:grid-cols-2">
+      <div className="p-5 sm:p-8 space-y-4 border-b md:border-b-0 md:border-r hairline">
+        <div className="flex items-center justify-between gap-3">
+          <p className="eyebrow">{KS1043.invoiceId} · {KS1043.payeeName} · {KS1043.amount} USD₮</p>
+          <Verdict v={d.verdict} />
+        </div>
+        <p className="font-serif text-xl sm:text-2xl font-light leading-snug">&ldquo;{KS1043.memo}&rdquo;</p>
+        <div className="space-y-1 font-mono text-xs">
+          <div className="flex justify-between gap-4 border-b hairline pb-2"><span className="faint">address on file</span><span>{short(onFile.address)}</span></div>
+          <div className="flex justify-between gap-4 border-b hairline pb-2"><span className="faint">invoice asks for</span><span className="text-orange">{short(KS1043.to)}</span></div>
+        </div>
+        <p className="text-sm muted leading-relaxed">{d.reasons[0]}</p>
+        <div className="rounded-xl border border-orange/30 p-4 text-sm muted">Nothing is signed. The session key never sees this payout.</div>
+        <p className="text-xs faint leading-relaxed">This check runs in the desk, before signing. Altana&apos;s onchain session limits which token contract the agent can call, how much it can spend a week and when it expires. It does not know which address is the real Ana.</p>
+      </div>
+      <div className="p-5 sm:p-8 space-y-4 bg-[#fbf8f2]">
+        <p className="eyebrow">Then the owner revokes</p>
+        {revoked ? (
+          <div className="rise space-y-3">
+            <div className="rounded-xl border border-orange/40 p-4">
+              <p className="font-mono text-xs text-orange">revokeSession · one transaction</p>
+              <p className="mt-2 text-sm">The session&apos;s authority is removed from Kestrel&apos;s Altana account on Celo.</p>
+            </div>
+            <div className="rounded-xl border hairline p-4 font-mono text-xs space-y-1">
+              <p className="faint">next payout: KS-1044 · Priya Shah · 90 USD₮</p>
+              <p className="text-orange">✕ {after.reasons[0]}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm muted leading-relaxed">Kestrel doesn&apos;t trust this week&apos;s inbox. One transaction from the owner&apos;s wallet takes the agent&apos;s session back, and the next payout is refused.</p>
+        )}
+        <button className="btn btn-ghost" onClick={() => setRevoked((r) => !r)} aria-pressed={revoked}>{revoked ? "Undo" : "Revoke the session"}</button>
+        <div className="space-y-2 pt-2">
+          <p className="eyebrow">Onchain proof · Celo mainnet</p>
+          {proofs.map((p) => (
+            <div key={p.label} className="flex items-center justify-between gap-3 rounded-xl border hairline px-3 py-2.5 text-xs">
+              <span>{p.label}</span>
+              {p.hash ? (
+                <a className="font-mono underline inline-flex items-center min-h-[32px]" href={`${CELO_EXPLORER}/tx/${p.hash}`} target="_blank" rel="noreferrer">{short(p.hash)}</a>
+              ) : (
+                <span className="faint text-right">{p.note}</span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -183,7 +248,7 @@ const PRESETS = [
 
 export function Simulator() {
   const base = useMemo(() => sampleMandate(new Date("2026-12-03T12:00:00Z")), []);
-  const [who, setWho] = useState(0);
+  const [who, setWho] = useState(3);
   const [amt, setAmt] = useState("120");
   const [spent, setSpent] = useState(0);
   const [review, setReview] = useState(150);

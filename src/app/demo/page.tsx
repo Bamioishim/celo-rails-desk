@@ -1,23 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNav } from "@/components/site-nav";
-import { Simulator, StepFlow } from "@/components/landing-widgets";
+import { CaughtThenRevoked, Simulator, StepFlow, type Proof } from "@/components/landing-widgets";
 import "../landing.css";
 
 export const metadata: Metadata = { title: "Simulated demo · Rails Desk" };
 
+const hash = (v: string | undefined) => (/^0x[0-9a-fA-F]{64}$/.test(v ?? "") ? v! : null);
+
 export default function DemoPage() {
+  // Real transaction hashes only, set once each one exists on Celo mainnet. Nothing is faked.
+  const proofs: Proof[] = [
+    { label: "Grant (cap, allowlist, expiry)", hash: hash(process.env.GRANT_TX_HASH), note: "Not sent yet" },
+    { label: "Tagged payout that passed the desk", hash: hash(process.env.PAYOUT_TX_HASH), note: "Not sent yet" },
+    { label: "Revoke", hash: hash(process.env.REVOKE_TX_HASH), note: "Not sent yet" },
+  ];
   return (
     <div className="lp">
       <div className="wrap">
         <SiteNav home={false} />
         <div className="hero" style={{ paddingBottom: 24 }}>
           <h1 style={{ fontSize: "clamp(40px,7vw,72px)" }}>
-            One week of payouts, <span>step by step.</span>
+            A changed wallet, <span>stopped before signing.</span>
           </h1>
-          <p className="sub">Kestrel Studio’s sample inbox and real rules. Nothing here is sent: it is a walkthrough of how the payout agent decides.</p>
+          <p className="sub">Invoice KS-1043 says it is from Ana Ruiz and asks to be paid to a new wallet, today. The desk blocks it before the agent signs anything. Then the owner revokes the agent’s session. Kestrel Studio is sample data and nothing here is sent.</p>
         </div>
         <section style={{ paddingTop: 10 }}>
+          <CaughtThenRevoked proofs={proofs} />
+        </section>
+        <section style={{ paddingTop: 10 }}>
+          <h2>The whole week, <span>step by step.</span></h2>
+        </section>
+        <section style={{ paddingTop: 0 }}>
           <StepFlow />
         </section>
         <section style={{ paddingTop: 10 }} id="try">
