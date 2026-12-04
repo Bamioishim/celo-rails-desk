@@ -4,6 +4,31 @@ A payout agent for small teams that pay contractors in USD₮ on Celo. The agent
 
 Built for [Celo Agents Open for Business](https://www.loops.house/agents-open-for-business), Altana Smart Agentic Wallets and Stablecoin Corridors (Textile FX) tracks. This repository is new: its first commit is 3 Dec 2026, inside the hackathon build window that opened 20 Nov 2026.
 
+
+## Screenshots
+
+Live site: [celo-rails-desk.vercel.app](https://celo-rails-desk.vercel.app). Simulated demo: [/demo](https://celo-rails-desk.vercel.app/demo). Desk: [/app](https://celo-rails-desk.vercel.app/app).
+
+### Landing page
+
+![Landing page, desktop](screenshots/landing-desktop.png)
+
+![Landing page, phone](screenshots/landing-phone.png)
+
+### Simulated demo
+
+![Simulated demo](screenshots/demo-desktop.png)
+
+### Desk app
+
+![Desk inbox](screenshots/app-inbox.png)
+
+![Needs OK](screenshots/app-needs-ok.png)
+
+![Session tab](screenshots/app-session.png)
+
+![Desk on a phone](screenshots/app-phone.png)
+
 ## Named user and the job
 
 **Kestrel Studio**, a small remote design studio, uses a Rails Desk payout agent to pay its three contractors every week: Ana Ruiz (illustrator), Tomás Ferreira (front-end developer, paid in wBRL) and Priya Shah (copywriter). The agent works from Kestrel's Altana smart agentic wallet under a **500 USD₮ weekly cap**, a contract allowlist and a 30-day expiry. The studio and the payee addresses are sample data until a real studio is connected.
